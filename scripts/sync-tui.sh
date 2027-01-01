@@ -61,6 +61,7 @@ asset_metadata() {
         droidspaces-tui.sh) printf 'tui\t/usr/local/bin/droidspaces-tui' ;;
         droidspaces-gpu.sh) printf 'tui\t/usr/local/bin/droidspaces-gpu' ;;
         droidspaces-zygome.sh) printf 'tui\t/usr/local/bin/droidspaces-zygome' ;;
+        install-mission-center.sh) printf 'installer\t/usr/local/sbin/install-mission-center' ;;
         droidspaces-zygone.sh) printf 'tui\t/usr/local/bin/droidspaces-zygone' ;;
         droidspaces-video.sh) printf 'tui\t/usr/local/bin/droidspaces-video.sh' ;;
         install-tui.sh) printf 'bootstrap\t-' ;;
