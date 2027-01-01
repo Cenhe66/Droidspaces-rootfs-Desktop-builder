@@ -60,6 +60,8 @@ asset_metadata() {
     case "$1" in
         droidspaces-tui.sh) printf 'tui\t/usr/local/bin/droidspaces-tui' ;;
         droidspaces-gpu.sh) printf 'tui\t/usr/local/bin/droidspaces-gpu' ;;
+        droidspaces-zygome.sh) printf 'tui\t/usr/local/bin/droidspaces-zygome' ;;
+        droidspaces-zygone.sh) printf 'tui\t/usr/local/bin/droidspaces-zygone' ;;
         droidspaces-video.sh) printf 'tui\t/usr/local/bin/droidspaces-video.sh' ;;
         install-tui.sh) printf 'bootstrap\t-' ;;
         install-mesa.sh|install-hangover-wine.sh|install-winefonts.sh|install-anland-kde.sh|install-anland-gnome.sh|install-anland-next.sh|install-anland-niri.sh|install-anland-hyprland.sh|install-anland-mango.sh|install-anland-denial.sh)
