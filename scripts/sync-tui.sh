@@ -57,21 +57,20 @@ require_commands() {
 }
 
 asset_metadata() {
-    case "$1" in
-        droidspaces-tui.sh) printf 'tui\t/usr/local/bin/droidspaces-tui' ;;
-        droidspaces-gpu.sh) printf 'tui\t/usr/local/bin/droidspaces-gpu' ;;
-        droidspaces-zygome.sh) printf 'tui\t/usr/local/bin/droidspaces-zygome' ;;
-        install-mission-center.sh) printf 'installer\t/usr/local/sbin/install-mission-center' ;;
-        install-zygone-compositor.sh) printf 'installer\t/usr/local/sbin/install-zygone-compositor' ;;
-        droidspaces-zygone.sh) printf 'tui\t/usr/local/bin/droidspaces-zygone' ;;
-        droidspaces-video.sh) printf 'tui\t/usr/local/bin/droidspaces-video.sh' ;;
+    local asset="$1"
+    case "$asset" in
+        droidspaces-*.sh)
+            [[ "$asset" =~ ^droidspaces-[A-Za-z0-9][A-Za-z0-9_-]*\.sh$ && "$asset" != *..* ]] || return 1
+            printf 'tui\t/usr/local/bin/%s' "${asset%.sh}"
+            ;;
         install-tui.sh) printf 'bootstrap\t-' ;;
-        install-mesa.sh|install-hangover-wine.sh|install-winefonts.sh|install-anland-kde.sh|install-anland-gnome.sh|install-anland-next.sh|install-anland-niri.sh|install-anland-hyprland.sh|install-anland-mango.sh|install-anland-denial.sh)
-            printf 'installer\t/usr/local/sbin/%s' "${1%.sh}"
+        install-*.sh)
+            [[ "$asset" =~ ^install-[A-Za-z0-9][A-Za-z0-9_-]*\.sh$ && "$asset" != *..* ]] || return 1
+            printf 'installer\t/usr/local/sbin/%s' "${asset%.sh}"
             ;;
         lib/*)
-            [[ "$1" =~ ^lib/[A-Za-z0-9][A-Za-z0-9_-]*\.sh$ && "$1" != *..* ]] || return 1
-            printf 'library\t/usr/local/lib/droidspaces/tui/%s' "${1#lib/}"
+            [[ "$asset" =~ ^lib/[A-Za-z0-9][A-Za-z0-9_-]*\.sh$ && "$asset" != *..* ]] || return 1
+            printf 'library\t/usr/local/lib/droidspaces/tui/%s' "${asset#lib/}"
             ;;
         *) return 1 ;;
     esac
@@ -138,8 +137,8 @@ check_directory_entries() {
 
 parse_manifest() {
     local manifest="$1" kind="${2:-files}" expected_revision="${3:-}"
-    local line key value sha size role target asset metadata expected_role expected_target limit name
-    local header=false line_number=0 invalid_bytes manifest_size roots=0
+    local line key value sha size role target asset metadata expected_role expected_target limit name target_matches
+    local header=false line_number=0 invalid_bytes manifest_size
     local -A fields=() seen=()
     ASSETS=(); DIGESTS=(); SIZES=()
     [[ -f "$manifest" && ! -L "$manifest" ]] || die 'manifest is missing or not a regular file'
@@ -176,8 +175,13 @@ parse_manifest() {
         elif [[ "$kind" == files ]]; then
             metadata="$(asset_metadata "$asset")" || die "unregistered bundle file: $asset"
             IFS=$'\t' read -r expected_role expected_target <<< "$metadata"
-            [[ "$role" == "$expected_role" && "$target" == "$expected_target" ]] || die "invalid role or target for $asset"
-            [[ "$asset" == lib/* ]] || roots=$((roots + 1))
+            target_matches=false
+            [[ "$target" == "$expected_target" ]] && target_matches=true
+            # Older Gold-bug-tui manifests recorded droidspaces-video.sh with its .sh suffix.
+            if [[ "$asset" == droidspaces-*.sh && "$target" == "${expected_target}.sh" ]]; then
+                target_matches=true
+            fi
+            [[ "$role" == "$expected_role" && "$target_matches" == true ]] || die "invalid role or target for $asset"
         else
             die 'invalid manifest kind'
         fi
@@ -203,7 +207,13 @@ parse_manifest() {
             die 'release must contain its bootstrap and TUI bundle'
         REVISION="${fields[revision]}"
     else
-        ((roots == 14)) || die 'bundle must contain all 14 registered TUI scripts'
+        for name in droidspaces-tui.sh droidspaces-gpu.sh droidspaces-video.sh \
+            install-tui.sh install-anland-kde.sh install-anland-gnome.sh install-anland-next.sh \
+            install-anland-niri.sh install-anland-hyprland.sh install-anland-mango.sh \
+            install-anland-denial.sh install-mesa.sh install-hangover-wine.sh \
+            install-winefonts.sh install-mission-center.sh; do
+            [[ -n "${seen[$name]+present}" ]] || die "bundle is missing required TUI script: $name"
+        done
         for name in anland-common.sh anland-archive-common.sh anland-compositor-common.sh; do
             [[ -n "${seen[lib/$name]+present}" ]] || die "bundle is missing shared library: $name"
         done
